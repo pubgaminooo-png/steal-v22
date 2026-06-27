@@ -1,0 +1,296 @@
+-- KIRO Mobile Bypass Suite for Delta Executor
+-- Optimized for touch devices
+-- Features: God Mode, Anti-Fling, Anti-Bat, Anti-Medusa, Anti-Stun
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+-- ============================================
+-- MOBILE UI CREATION
+-- ============================================
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "KIRO_Mobile_UI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = game.CoreGui
+
+-- Main Container (bottom-right for mobile)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 280, 0, 400)
+MainFrame.Position = UDim2.new(1, -290, 1, -410)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 15)
+UICorner.Parent = MainFrame
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+Title.Text = "KIRO Mobile Bypass"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 18
+Title.Font = Enum.Font.GothamBold
+Title.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 15)
+TitleCorner.Parent = Title
+
+-- Content
+local Content = Instance.new("ScrollingFrame")
+Content.Size = UDim2.new(1, -20, 1, -60)
+Content.Position = UDim2.new(0, 10, 0, 55)
+Content.BackgroundTransparency = 1
+Content.BorderSizePixel = 0
+Content.ScrollBarThickness = 6
+Content.CanvasSize = UDim2.new(0, 0, 0, 0)
+Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Content.Parent = MainFrame
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Padding = UDim.new(0, 8)
+UIListLayout.Parent = Content
+
+-- Mobile Toggle Button (big for touch)
+local function CreateMobileToggle(name, description, default, callback)
+    local ToggleFrame = Instance.new("Frame")
+    ToggleFrame.Size = UDim2.new(1, 0, 0, 80)
+    ToggleFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+    ToggleFrame.BorderSizePixel = 0
+    ToggleFrame.Parent = Content
+    
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 10)
+    Corner.Parent = ToggleFrame
+    
+    -- Name
+    local NameLabel = Instance.new("TextLabel")
+    NameLabel.Size = UDim2.new(1, -120, 0, 30)
+    NameLabel.Position = UDim2.new(0, 15, 0, 10)
+    NameLabel.BackgroundTransparency = 1
+    NameLabel.Text = name
+    NameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    NameLabel.TextSize = 16
+    NameLabel.Font = Enum.Font.GothamBold
+    NameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    NameLabel.Parent = ToggleFrame
+    
+    -- Description
+    local DescLabel = Instance.new("TextLabel")
+    DescLabel.Size = UDim2.new(1, -120, 0, 25)
+    DescLabel.Position = UDim2.new(0, 15, 0, 40)
+    DescLabel.BackgroundTransparency = 1
+    DescLabel.Text = description
+    DescLabel.TextColor3 = Color3.fromRGB(150, 150, 170)
+    DescLabel.TextSize = 11
+    DescLabel.Font = Enum.Font.Gotham
+    DescLabel.TextXAlignment = Enum.TextXAlignment.Left
+    DescLabel.TextWrapped = true
+    DescLabel.Parent = ToggleFrame
+    
+    -- Big Toggle Button (mobile-friendly)
+    local ToggleBtn = Instance.new("TextButton")
+    ToggleBtn.Size = UDim2.new(0, 90, 0, 50)
+    ToggleBtn.Position = UDim2.new(1, -105, 0.5, -25)
+    ToggleBtn.BackgroundColor3 = default and Color3.fromRGB(80, 200, 120) or Color3.fromRGB(60, 60, 75)
+    ToggleBtn.Text = default and "ВКЛ" or "ВЫКЛ"
+    ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    ToggleBtn.TextSize = 14
+    ToggleBtn.Font = Enum.Font.GothamBold
+    ToggleBtn.AutoButtonColor = false
+    ToggleBtn.Parent = ToggleFrame
+    
+    local BtnCorner = Instance.new("UICorner")
+    BtnCorner.CornerRadius = UDim.new(0, 8)
+    BtnCorner.Parent = ToggleBtn
+    
+    -- Toggle Logic
+    local enabled = default
+    ToggleBtn.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        ToggleBtn.BackgroundColor3 = enabled and Color3.fromRGB(80, 200, 120) or Color3.fromRGB(60, 60, 75)
+        ToggleBtn.Text = enabled and "ВКЛ" or "ВЫКЛ"
+        callback(enabled)
+    end)
+end
+
+-- ============================================
+-- BYPASS FEATURES
+-- ============================================
+
+local Config = {
+    GodMode = false,
+    AntiFling = false,
+    AntiBat = false,
+    AntiMedusa = false,
+    AntiStun = false
+}
+
+-- 1. God Mode (Бессмертие)
+CreateMobileToggle("Бессмертие", "Неуязвимость - бесконечное HP", false, function(state)
+    Config.GodMode = state
+    if state then
+        humanoid.MaxHealth = math.huge
+        humanoid.Health = math.huge
+    end
+end)
+
+-- 2. Anti-Fling (Анти-флинг)
+CreateMobileToggle("Анти-Флинг", "Защита от сбивания", false, function(state)
+    Config.AntiFling = state
+    if state then
+        pcall(function() hrp:SetNetworkOwner(player) end)
+    end
+end)
+
+-- 3. Anti-Bat (Защита от биты)
+CreateMobileToggle("Анти-Бита", "Не отталкивает от ударов битой", false, function(state)
+    Config.AntiBat = state
+end)
+
+-- 4. Anti-Medusa (Защита от медузы)
+CreateMobileToggle("Анти-Медуза", "Защита от заморозки", false, function(state)
+    Config.AntiMedusa = state
+end)
+
+-- 5. Anti-Stun (Анти-оглушение)
+CreateMobileToggle("Анти-Оглушение", "Защита от всех негативных эффектов", false, function(state)
+    Config.AntiStun = state
+end)
+
+-- ============================================
+-- MAIN PROTECTION LOOPS
+-- ============================================
+
+RunService.Heartbeat:Connect(function()
+    if not character or not character.Parent then return end
+    if not humanoid or not humanoid.Parent then return end
+    if not hrp or not hrp.Parent then return end
+    
+    -- God Mode Loop
+    if Config.GodMode then
+        if humanoid.Health < humanoid.MaxHealth then
+            humanoid.Health = humanoid.MaxHealth
+        end
+    end
+    
+    -- Anti-Fling Loop
+    if Config.AntiFling then
+        local velocity = hrp.AssemblyLinearVelocity
+        if velocity.Magnitude > 80 and humanoid:GetState() ~= Enum.HumanoidStateType.Jumping then
+            hrp.AssemblyLinearVelocity = Vector3.new(0, math.clamp(velocity.Y, -30, 80), 0)
+            hrp.AssemblyAngularVelocity = Vector3.zero
+        end
+        pcall(function() hrp:SetNetworkOwner(player) end)
+    end
+    
+    -- Anti-Bat Loop (prevent knockback)
+    if Config.AntiBat then
+        local velocity = hrp.AssemblyLinearVelocity
+        -- Detect sudden horizontal velocity spikes (bat hits)
+        if math.abs(velocity.X) > 50 or math.abs(velocity.Z) > 50 then
+            hrp.AssemblyLinearVelocity = Vector3.new(0, velocity.Y, 0)
+        end
+    end
+    
+    -- Anti-Medusa Loop (prevent freeze)
+    if Config.AntiMedusa then
+        -- Check for frozen states
+        local state = humanoid:GetState()
+        if state == Enum.HumanoidStateType.Physics or 
+           state == Enum.HumanoidStateType.Seated or
+           state == Enum.HumanoidStateType.PlatformStanding then
+            humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
+        
+        -- Reset platform stand (freeze effect)
+        if humanoid.PlatformStand then
+            humanoid.PlatformStand = false
+        end
+        
+        -- Prevent walk speed reduction (slow effect)
+        if humanoid.WalkSpeed < 16 then
+            humanoid.WalkSpeed = 16
+        end
+    end
+    
+    -- Anti-Stun Loop (general protection)
+    if Config.AntiStun then
+        -- Reset all negative states
+        local badStates = {
+            Enum.HumanoidStateType.Stunned,
+            Enum.HumanoidStateType.FallingDown,
+            Enum.HumanoidStateType.Ragdoll,
+            Enum.HumanoidStateType.Physics
+        }
+        
+        local currentState = humanoid:GetState()
+        for _, badState in ipairs(badStates) do
+            if currentState == badState then
+                humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+                break
+            end
+        end
+        
+        -- Remove negative effects
+        for _, effect in pairs(character:GetChildren()) do
+            if effect:IsA("BodyVelocity") or 
+               effect:IsA("BodyAngularVelocity") or
+               effect:IsA("BodyGyro") then
+                effect:Destroy()
+            end
+        end
+    end
+end)
+
+-- Character Reset Handler
+player.CharacterAdded:Connect(function(newChar)
+    character = newChar
+    humanoid = newChar:WaitForChild("Humanoid")
+    hrp = newChar:WaitForChild("HumanoidRootPart")
+    
+    if Config.GodMode then
+        humanoid.MaxHealth = math.huge
+        humanoid.Health = math.huge
+    end
+    
+    if Config.AntiFling then
+        pcall(function() hrp:SetNetworkOwner(player) end)
+    end
+end)
+
+-- Mobile Toggle Button (show/hide UI)
+local ToggleUIBtn = Instance.new("TextButton")
+ToggleUIBtn.Size = UDim2.new(0, 60, 0, 60)
+ToggleUIBtn.Position = UDim2.new(1, -70, 1, -70)
+ToggleUIBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+ToggleUIBtn.Text = "KIRO"
+ToggleUIBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleUIBtn.TextSize = 12
+ToggleUIBtn.Font = Enum.Font.GothamBold
+ToggleUIBtn.Parent = ScreenGui
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(1, 0)
+ToggleCorner.Parent = ToggleUIBtn
+
+local uiVisible = true
+ToggleUIBtn.MouseButton1Click:Connect(function()
+    uiVisible = not uiVisible
+    MainFrame.Visible = uiVisible
+end)
+
+print("[KIRO] Mobile bypass suite loaded!")
+print("Tap the KIRO button to show/hide menu")
